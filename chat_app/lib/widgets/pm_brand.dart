@@ -115,23 +115,6 @@ class PMChatPattern extends StatelessWidget {
                 dark ? AppColors.primaryGradient : AppColors.backgroundGradient,
           ),
         ),
-        IgnorePointer(
-          child: Align(
-            alignment: Alignment.topRight,
-            child: Container(
-              width: 340,
-              height: 340,
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  colors: [
-                    AppColors.pixelMint.withValues(alpha: 0.8),
-                    AppColors.pixelMint.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
         child,
       ],
     );
