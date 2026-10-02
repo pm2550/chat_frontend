@@ -15,10 +15,10 @@ class PMSpacing {
 class PMRadius {
   const PMRadius._();
 
-  static const double s = 8;
-  static const double m = 12;
-  static const double l = 16;
-  static const double xl = 24;
+  static const double s = 12;
+  static const double m = 18;
+  static const double l = 24;
+  static const double xl = 28;
   static const double pill = 999;
 }
 

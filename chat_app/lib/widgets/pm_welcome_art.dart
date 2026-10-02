@@ -11,13 +11,13 @@ class PMWelcomeArt extends StatelessWidget {
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(PMRadius.xl),
         child: Image.asset(
-          'assets/images/pmchat-welcome-v1.webp',
-          width: size,
+          'assets/images/pm-sky-garden-v1.webp',
+          width: size * 2.2,
           height: size,
-          cacheWidth: 512,
-          fit: BoxFit.contain,
+          cacheWidth: 1024,
+          fit: BoxFit.cover,
           filterQuality: FilterQuality.medium,
-          excludeFromSemantics: true,
+          semanticLabel: '云海之上的花园与天文台',
           errorBuilder: (_, __, ___) => SizedBox(
               width: size,
               height: size,

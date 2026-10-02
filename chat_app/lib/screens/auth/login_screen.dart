@@ -117,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         padding: const EdgeInsets.all(22),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.94),
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(22),
                           border: Border.all(color: AppColors.borderLight),
                           boxShadow: const [AppColors.cardShadow],
                         ),
@@ -301,8 +301,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (MediaQuery.sizeOf(context).height >= 760) ...[
-                              const PMWelcomeArt(size: 216),
+                            if (MediaQuery.sizeOf(context).height >= 820) ...[
+                              const PMWelcomeArt(size: 190),
                               const SizedBox(height: 20),
                             ],
                             Text(
@@ -312,8 +312,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                   .displaySmall
                                   ?.copyWith(
                                     color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -1,
                                   ),
                             ),
                             const SizedBox(height: 14),
@@ -456,7 +456,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 elevation: 0,
                                 padding: EdgeInsets.zero,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(8),
+                                  borderRadius: BorderRadius.circular(14),
                                 ),
                               ),
                               child: _isLoading
