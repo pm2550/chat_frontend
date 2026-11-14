@@ -1,20 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="PM chat logo">
-  <defs>
-    <linearGradient id="pm" x1="96" y1="80" x2="430" y2="432" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#183B83"/>
-      <stop offset="0.56" stop-color="#2D6CDF"/>
-      <stop offset="1" stop-color="#0FAE96"/>
-    </linearGradient>
-    <linearGradient id="accent" x1="352" y1="0" x2="512" y2="176" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#FF7A59"/>
-      <stop offset="1" stop-color="#F4B740"/>
-    </linearGradient>
-  </defs>
-  <rect x="32" y="32" width="448" height="448" rx="112" fill="url(#pm)"/>
-  <path d="M340 32h140v139c-67-9-109-52-140-139Z" fill="url(#accent)"/>
-  <rect x="116" y="142" width="280" height="184" rx="76" fill="#fff" fill-opacity=".95"/>
-  <path d="M188 310 145 404l118-78Z" fill="#fff" fill-opacity=".95"/>
-  <circle cx="192" cy="234" r="22" fill="#183B83"/>
-  <circle cx="256" cy="234" r="22" fill="#183B83"/>
-  <circle cx="320" cy="234" r="22" fill="#183B83"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="96 112 800 800" role="img" aria-label="PM chat logo">
+  <g fill="none" stroke="#cc6e5d" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M455 524C418 482 368 452 326 455C266 458 214 500 184 562C174 598 162 646 146 686C138 708 152 738 192 753C272 782 382 796 482 793C594 790 696 758 748 706C788 666 806 604 800 546C794 484 752 430 682 414C604 398 522 436 455 524Z"/>
+    <path d="M218 504L527 194M482 368L551 297M646 361L669 338M130 562Q156 554 184 552M800 554Q830 546 859 543M324 786L324 828M571 786L571 828"/>
+  </g>
 </svg>

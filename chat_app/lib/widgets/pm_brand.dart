@@ -178,57 +178,53 @@ class PMSectionHeader extends StatelessWidget {
 class _PMChatMarkPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final radius = Radius.circular(size.width * 0.22);
-    final rrect = RRect.fromRectAndRadius(rect, radius);
-    final paint = Paint()
-      ..shader = AppColors.primaryGradient.createShader(rect);
-    canvas.drawRRect(rrect, paint);
+    // Transparent mark: just the terracotta creature, no badge background.
+    final pad = size.width * 0.04;
+    final inner = size.width * 0.92;
+    double px(double x) => pad + ((x - 96.0) / 800.0) * inner;
+    double py(double y) => pad + ((y - 112.0) / 800.0) * inner;
 
-    final accentPaint = Paint()
-      ..shader = AppColors.accentGradient.createShader(rect)
-      ..style = PaintingStyle.fill;
-    final accentPath = Path()
-      ..moveTo(size.width * 0.66, 0)
-      ..lineTo(size.width, 0)
-      ..lineTo(size.width, size.height * 0.34)
-      ..quadraticBezierTo(
-        size.width * 0.82,
-        size.height * 0.31,
-        size.width * 0.66,
-        0,
-      );
-    canvas.drawPath(accentPath, accentPaint);
-
-    final bubblePaint = Paint()
-      ..color = Colors.white.withValues(alpha: 0.94)
-      ..style = PaintingStyle.fill;
-    final bubble = RRect.fromRectAndRadius(
-      Rect.fromLTWH(
-        size.width * 0.18,
-        size.height * 0.24,
-        size.width * 0.64,
-        size.height * 0.42,
-      ),
-      Radius.circular(size.width * 0.15),
-    );
-    canvas.drawRRect(bubble, bubblePaint);
-
-    final tail = Path()
-      ..moveTo(size.width * 0.38, size.height * 0.62)
-      ..lineTo(size.width * 0.30, size.height * 0.78)
-      ..lineTo(size.width * 0.53, size.height * 0.65)
+    final body = Path()
+      ..moveTo(px(455), py(524))
+      ..cubicTo(px(418), py(482), px(368), py(452), px(326), py(455))
+      ..cubicTo(px(266), py(458), px(214), py(500), px(184), py(562))
+      ..cubicTo(px(174), py(598), px(162), py(646), px(146), py(686))
+      ..cubicTo(px(138), py(708), px(152), py(738), px(192), py(753))
+      ..cubicTo(px(272), py(782), px(382), py(796), px(482), py(793))
+      ..cubicTo(px(594), py(790), px(696), py(758), px(748), py(706))
+      ..cubicTo(px(788), py(666), px(806), py(604), px(800), py(546))
+      ..cubicTo(px(794), py(484), px(752), py(430), px(682), py(414))
+      ..cubicTo(px(604), py(398), px(522), py(436), px(455), py(524))
       ..close();
-    canvas.drawPath(tail, bubblePaint);
 
-    final dotPaint = Paint()..color = AppColors.primaryDark;
-    for (final x in [0.35, 0.50, 0.65]) {
-      canvas.drawCircle(
-        Offset(size.width * x, size.height * 0.45),
-        size.width * 0.045,
-        dotPaint,
-      );
-    }
+    final features = Path()
+      // 3 head hairs
+      ..moveTo(px(218), py(504))
+      ..lineTo(px(527), py(194))
+      ..moveTo(px(482), py(368))
+      ..lineTo(px(551), py(297))
+      ..moveTo(px(646), py(361))
+      ..lineTo(px(669), py(338))
+      // 2 hands
+      ..moveTo(px(130), py(562))
+      ..quadraticBezierTo(px(156), py(554), px(184), py(552))
+      ..moveTo(px(800), py(554))
+      ..quadraticBezierTo(px(830), py(546), px(859), py(543))
+      // 2 legs
+      ..moveTo(px(324), py(786))
+      ..lineTo(px(324), py(828))
+      ..moveTo(px(571), py(786))
+      ..lineTo(px(571), py(828));
+
+    final strokePaint = Paint()
+      ..color = const Color(0xFFCC6E5D)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = inner * (46.0 / 800.0)
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    canvas.drawPath(body, strokePaint);
+    canvas.drawPath(features, strokePaint);
   }
 
   @override

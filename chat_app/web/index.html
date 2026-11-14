@@ -25,10 +25,10 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="PM chat">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=20261114c">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" href="favicon.png?v=20261114b"/>
 
   <title>PM chat</title>
   <link rel="manifest" href="manifest.json">
@@ -93,20 +93,15 @@
     .pm-boot-mark {
       width: 48px;
       height: 48px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, #2557d6, #14a89a);
       display: grid;
       place-items: center;
-      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.24);
+      flex-shrink: 0;
     }
 
-    .pm-boot-mark::before {
-      content: "";
-      width: 24px;
-      height: 18px;
-      border-radius: 4px;
-      background: #fff;
-      box-shadow: -7px 9px 0 -5px #fff;
+    .pm-boot-mark svg {
+      width: 46px;
+      height: 46px;
+      display: block;
     }
 
     .pm-boot-copy {
@@ -143,7 +138,14 @@
   <div id="pm-boot" role="status" aria-live="polite">
     <div class="pm-boot-panel">
       <div class="pm-boot-brand">
-        <span class="pm-boot-mark" aria-hidden="true"></span>
+        <span class="pm-boot-mark" aria-hidden="true">
+          <svg viewBox="96 112 800 800">
+            <g fill="none" stroke="#cc6e5d" stroke-width="44" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M455 524C418 482 368 452 326 455C266 458 214 500 184 562C174 598 162 646 146 686C138 708 152 738 192 753C272 782 382 796 482 793C594 790 696 758 748 706C788 666 806 604 800 546C794 484 752 430 682 414C604 398 522 436 455 524Z"/>
+              <path d="M218 504L527 194M482 368L551 297M646 361L669 338M130 562Q156 554 184 552M800 554Q830 546 859 543M324 786L324 828M571 786L571 828"/>
+            </g>
+          </svg>
+        </span>
         <span>PM chat</span>
       </div>
       <div class="pm-boot-copy">正在载入登录和工作区界面。若会话已过期，将自动回到登录页。</div>
@@ -152,7 +154,7 @@
   </div>
   <script>
     (function () {
-      var originalFaviconHref = 'favicon.png';
+      var originalFaviconHref = 'favicon.png?v=20261114b';
       var faviconImage = new Image();
       var faviconReady = false;
       var pendingCount = 0;
