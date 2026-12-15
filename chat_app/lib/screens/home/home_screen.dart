@@ -10,6 +10,7 @@ import '../../services/auth_service.dart';
 import '../../services/background_message_service.dart';
 import '../../services/chat_room_directory.dart';
 import '../../services/notification_launch.dart';
+import '../../services/web_push_service.dart';
 import 'chat_list_page.dart';
 import 'contacts_page.dart';
 import 'profile_page.dart';
@@ -69,6 +70,8 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       // Android：登录后启动后台常驻服务；补上"点通知冷启动"时还没来得及跳的聊天。
       unawaited(BackgroundMessageService.ensureStarted());
+      // 网页版：通知权限已给过的浏览器，补上后台推送订阅并登记到当前账号。
+      unawaited(WebPushService.shared.syncForSession());
       flushPendingNotificationRoute();
       _cacheWarmupTimer = Timer(widget.cacheWarmupDelay, () {
         unawaited((widget.cacheWarmer ?? _warmHiddenHomeCaches)());

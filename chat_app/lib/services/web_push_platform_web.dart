@@ -14,6 +14,9 @@ external bool _isStandalone();
 @JS('pmchatWebPushPermission')
 external JSString _permission();
 
+@JS('pmchatWebPushCurrentSubscription')
+external JSPromise<JSAny?> _currentSubscription();
+
 @JS('pmchatWebPushSubscribe')
 external JSPromise<JSAny?> _subscribe(JSString vapidPublicKey);
 
@@ -40,15 +43,26 @@ class WebBrowserPushPlatform implements WebPushPlatform {
   }
 
   @override
-  Future<Map<String, dynamic>> subscribe(String vapidPublicKey) async {
-    final result = await _subscribe(vapidPublicKey.toJS).toDart;
-    return _asStringKeyMap(result);
-  }
+  Future<Map<String, dynamic>> currentSubscription() =>
+      _guardCall(() => _currentSubscription());
 
   @override
-  Future<Map<String, dynamic>> unsubscribe() async {
-    final result = await _unsubscribe().toDart;
-    return _asStringKeyMap(result);
+  Future<Map<String, dynamic>> subscribe(String vapidPublicKey) =>
+      _guardCall(() => _subscribe(vapidPublicKey.toJS));
+
+  @override
+  Future<Map<String, dynamic>> unsubscribe() =>
+      _guardCall(() => _unsubscribe());
+
+  /// 页面外壳里的函数缺失或抛错时，返回一个明确的失败结果，不让调用方崩掉。
+  Future<Map<String, dynamic>> _guardCall(
+    JSPromise<JSAny?> Function() call,
+  ) async {
+    try {
+      return _asStringKeyMap(await call().toDart);
+    } catch (_) {
+      return {'ok': false, 'reason': 'unavailable'};
+    }
   }
 
   bool _guardBool(bool Function() callback) {

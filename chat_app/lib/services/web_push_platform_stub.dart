@@ -13,6 +13,12 @@ class StubWebPushPlatform implements WebPushPlatform {
   String get permission => 'unsupported';
 
   @override
+  Future<Map<String, dynamic>> currentSubscription() async => {
+        'ok': false,
+        'reason': 'unsupported',
+      };
+
+  @override
   Future<Map<String, dynamic>> subscribe(String vapidPublicKey) async => {
         'ok': false,
         'reason': 'unsupported',

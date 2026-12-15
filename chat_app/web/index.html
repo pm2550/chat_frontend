@@ -719,6 +719,28 @@
         };
       }
 
+      // navigator.serviceWorker.ready never settles while no worker is
+      // registered, so look the registration up directly.
+      function currentPushSubscription() {
+        return navigator.serviceWorker.getRegistration('/')
+          .then(function (registration) {
+            return registration && registration.pushManager
+              ? registration.pushManager.getSubscription()
+              : null;
+          });
+      }
+
+      function subscriptionUsesKey(subscription, serverKey) {
+        var current = subscription.options && subscription.options.applicationServerKey;
+        if (!current) return true;
+        var bytes = new Uint8Array(current);
+        if (bytes.length !== serverKey.length) return false;
+        for (var i = 0; i < bytes.length; ++i) {
+          if (bytes[i] !== serverKey[i]) return false;
+        }
+        return true;
+      }
+
       window.pmchatWebPush = {
         isSupported: function () {
           return 'serviceWorker' in navigator &&
@@ -745,13 +767,20 @@
               if (!registrationOrResult || registrationOrResult.ok === false) {
                 return registrationOrResult || { ok: false, reason: 'service_worker_unavailable' };
               }
+              var serverKey = urlBase64ToUint8Array(vapidPublicKey);
+              var subscribeFresh = function () {
+                return registrationOrResult.pushManager.subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: serverKey
+                });
+              };
               return registrationOrResult.pushManager.getSubscription()
                 .then(function (existing) {
-                  if (existing) return existing;
-                  return registrationOrResult.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array(vapidPublicKey)
-                  });
+                  if (!existing) return subscribeFresh();
+                  // A subscription made for another server key can never be
+                  // delivered to by this server: replace it.
+                  if (subscriptionUsesKey(existing, serverKey)) return existing;
+                  return existing.unsubscribe().then(subscribeFresh);
                 })
                 .then(subscriptionPayload);
             })
@@ -759,12 +788,24 @@
               return { ok: false, reason: error && error.message ? error.message : 'subscribe_failed' };
             });
         },
+        // Reads the browser's subscription without prompting or registering.
+        currentSubscription: function () {
+          if (!this.isSupported()) {
+            return Promise.resolve({ ok: false, reason: 'unsupported' });
+          }
+          return currentPushSubscription()
+            .then(function (subscription) {
+              return subscriptionPayload(subscription) || { ok: true, endpoint: null };
+            })
+            .catch(function (error) {
+              return { ok: false, reason: error && error.message ? error.message : 'lookup_failed' };
+            });
+        },
         unsubscribe: function () {
           if (!this.isSupported()) {
             return Promise.resolve({ ok: false, reason: 'unsupported' });
           }
-          return navigator.serviceWorker.ready
-            .then(function (registration) { return registration.pushManager.getSubscription(); })
+          return currentPushSubscription()
             .then(function (subscription) {
               if (!subscription) return { ok: true, endpoint: null };
               var payload = subscriptionPayload(subscription);
@@ -785,6 +826,9 @@
       };
       window.pmchatWebPushPermission = function () {
         return window.pmchatWebPush.permission();
+      };
+      window.pmchatWebPushCurrentSubscription = function () {
+        return window.pmchatWebPush.currentSubscription();
       };
       window.pmchatWebPushSubscribe = function (vapidPublicKey) {
         return window.pmchatWebPush.subscribe(vapidPublicKey);

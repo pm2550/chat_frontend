@@ -17,6 +17,8 @@ extension _ChatListActions1Parts on _ChatListPageState {
 
   Future<void> _requestDesktopNotifications() async {
     final enabled = await _notificationService.requestPermission();
+    // 网页版：光有通知权限，关掉页面后服务器没地方可推，顺手把后台推送订阅上。
+    if (enabled) unawaited(WebPushService.shared.syncForSession());
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
