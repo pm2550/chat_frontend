@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:chat_app/constants/api_constants.dart';
+import 'package:chat_app/design/design.dart';
 import 'package:chat_app/models/chat.dart';
 import 'package:chat_app/models/message.dart';
 import 'package:chat_app/models/user.dart';

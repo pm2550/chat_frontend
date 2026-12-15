@@ -49,11 +49,16 @@ extension _ChatListActions1Parts on _ChatListPageState {
       muted: chat.isMuted && !mentionOverride,
     );
     if (!onChatList) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$title: $text'),
-        duration: const Duration(seconds: 2),
-      ),
+    // 桌面布局里右侧正开着这个会话：消息就出现在眼前，不用再弹横幅。
+    if (widget.selectedChatId == chat.id) return;
+    PMMessageBanner.show(
+      context,
+      title: title,
+      body: text,
+      leading: _buildChatAvatar(chat),
+      onTap: () {
+        if (mounted) unawaited(_openChatFromSearch(chat));
+      },
     );
   }
 

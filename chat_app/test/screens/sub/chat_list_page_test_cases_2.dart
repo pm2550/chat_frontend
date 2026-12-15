@@ -150,7 +150,13 @@ void _chatListCases2() {
 
     expect(backend.lastUnreadCount, 6);
     expect(find.text('未读 6'), findsOneWidget);
-    expect(find.text('私聊新消息'), findsOneWidget);
+    // 列表行的预览一处，顶部消息横幅一处；私聊横幅的标题是对方的名字。
+    expect(find.text('私聊新消息'), findsNWidgets(2));
+    final banner = find.byType(PMMessageBannerCard);
+    expect(find.descendant(of: banner, matching: find.text('私聊新消息')),
+        findsOneWidget);
+    expect(find.descendant(of: banner, matching: find.text('Alice')),
+        findsOneWidget);
     expect(backend.shownNotifications.single.title, 'Alice');
     // 认识的私聊来消息不会让消息页整页重拉。
     expect(service.forceRefreshRequests, everyElement(isFalse));

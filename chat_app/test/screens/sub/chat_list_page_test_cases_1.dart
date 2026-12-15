@@ -154,10 +154,93 @@ void _chatListCases1() {
     ));
     await tester.pump();
 
-    expect(find.text('实时新消息'), findsOneWidget);
+    // 列表行的预览更新了，同时顶部弹出 App 自己的消息横幅（不再是底部 SnackBar）。
+    final banner = find.byType(PMMessageBannerCard);
+    expect(banner, findsOneWidget);
+    expect(find.descendant(of: banner, matching: find.text('实时群聊')),
+        findsOneWidget);
+    expect(find.descendant(of: banner, matching: find.text('实时新消息')),
+        findsOneWidget);
+    expect(find.text('实时新消息'), findsNWidgets(2));
+    expect(find.byType(SnackBar), findsNothing);
     expect(find.text('1'), findsOneWidget);
-    expect(find.text('实时群聊: 实时新消息'), findsOneWidget);
     expect(realtime.connectCalls, 1);
+  });
+
+  testWidgets('tapping the message banner opens that chat', (tester) async {
+    final realtime = FakeRealtimeService();
+    final opened = <String>[];
+    final service = FakeChatListService(chats: [
+      Chat(
+        id: '7',
+        name: '横幅群聊',
+        type: ChatType.group,
+        createdAt: DateTime.parse('2024-01-01T10:00:00'),
+      ),
+    ]);
+
+    await tester.pumpWidget(MaterialApp(
+      home: ChatListPage(
+        chatService: service,
+        realtimeService: realtime,
+        currentUserId: 'me',
+        onOpenChat: (arguments) async => opened.add(arguments.chat.id),
+      ),
+    ));
+    await tester.pump();
+
+    realtime.emitMessage(Message(
+      id: 'm-banner',
+      content: '点我进会话',
+      senderId: 'alice',
+      senderName: 'Alice',
+      chatRoomId: '7',
+      timestamp: DateTime.parse('2024-01-01T10:02:00'),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byType(PMMessageBannerCard));
+    await tester.pumpAndSettle();
+
+    expect(opened, ['7']);
+    expect(find.byType(PMMessageBannerCard), findsNothing);
+  });
+
+  testWidgets('no banner for the chat that is already open beside the list',
+      (tester) async {
+    final realtime = FakeRealtimeService();
+    final service = FakeChatListService(chats: [
+      Chat(
+        id: '7',
+        name: '正开着的群聊',
+        type: ChatType.group,
+        createdAt: DateTime.parse('2024-01-01T10:00:00'),
+      ),
+    ]);
+
+    await tester.pumpWidget(MaterialApp(
+      home: ChatListPage(
+        chatService: service,
+        realtimeService: realtime,
+        currentUserId: 'me',
+        selectedChatId: '7',
+        onOpenChat: (_) async {},
+      ),
+    ));
+    await tester.pump();
+
+    realtime.emitMessage(Message(
+      id: 'm-open',
+      content: '眼前就能看到',
+      senderId: 'alice',
+      senderName: 'Alice',
+      chatRoomId: '7',
+      timestamp: DateTime.parse('2024-01-01T10:02:00'),
+    ));
+    await tester.pump();
+
+    expect(find.text('眼前就能看到'), findsOneWidget);
+    expect(find.byType(PMMessageBannerCard), findsNothing);
   });
 
   testWidgets('foreground resume forces a fresh room summary request',
@@ -290,7 +373,7 @@ void _chatListCases1() {
     expect(find.text('不该弹通知'), findsOneWidget);
     expect(backend.lastUnreadCount, 1);
     expect(backend.shownNotifications, isEmpty);
-    expect(find.text('通知群聊: 不该弹通知'), findsNothing);
+    expect(find.byType(PMMessageBannerCard), findsNothing);
   });
 
   testWidgets('edits refresh the preview without unread count or notification',
@@ -395,8 +478,8 @@ void _chatListCases1() {
     final shown = backend.shownNotifications.single;
     expect(shown.title, '后台群聊');
     expect(NotificationTapRouter.routeForPayload(shown.payload), '/chat/17');
-    // 聊天页上不弹会话列表的 SnackBar。
-    expect(find.text('后台群聊: 窗口在后台时来的消息'), findsNothing);
+    // 聊天页上不弹会话列表的消息横幅。
+    expect(find.byType(PMMessageBannerCard), findsNothing);
   });
 
   testWidgets('web keeps notifications to the chat list route', (tester) async {
