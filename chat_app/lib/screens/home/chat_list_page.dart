@@ -21,6 +21,7 @@ import '../../services/websocket_service.dart';
 import '../../widgets/pm_brand.dart';
 import '../../widgets/pm_welcome_art.dart';
 import '../../widgets/pm_responsive.dart';
+import '../../widgets/web_push_prompt_card.dart';
 import '../chat/chat_screen.dart' show ChatScreenArguments;
 import 'hidden_chats_screen.dart';
 

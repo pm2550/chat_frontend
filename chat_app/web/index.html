@@ -579,11 +579,14 @@
           window.navigator.standalone === true;
       }
 
-      function isAppleStandalonePwa() {
+      function isAppleMobileDevice() {
         var ua = navigator.userAgent || '';
-        var isiOS = /iPad|iPhone|iPod/.test(ua) ||
+        return /iPad|iPhone|iPod/.test(ua) ||
           (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-        return isiOS && isStandalonePwa();
+      }
+
+      function isAppleStandalonePwa() {
+        return isAppleMobileDevice() && isStandalonePwa();
       }
 
       function installIosPwaKeyboardViewportGuard() {
@@ -823,6 +826,9 @@
       };
       window.pmchatWebPushIsStandalone = function () {
         return window.pmchatWebPush.isStandalone();
+      };
+      window.pmchatWebPushIsAppleMobile = function () {
+        return isAppleMobileDevice();
       };
       window.pmchatWebPushPermission = function () {
         return window.pmchatWebPush.permission();

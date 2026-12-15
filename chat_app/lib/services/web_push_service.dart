@@ -35,6 +35,21 @@ class WebPushStatus {
   bool get enabled => permission == 'granted' && subscribed;
 }
 
+/// 登录后要不要主动提醒用户开通知，以及提醒哪一种。
+enum WebPushPrompt {
+  /// 不用提醒：已经开了、用户自己关的、刚点过"以后再说"，或这个环境根本用不了。
+  none,
+
+  /// 还没问过通知权限：给一个"开启"按钮，点了才弹浏览器的权限框。
+  enable,
+
+  /// iPhone / iPad 直接用浏览器打开：要先添加到主屏幕。
+  addToHomeScreen,
+
+  /// 用户拒绝过权限：网页没法再问，只能引导去浏览器/系统设置里放开。
+  blocked,
+}
+
 class WebPushActionResult {
   const WebPushActionResult({
     required this.success,
@@ -61,9 +76,57 @@ class WebPushService {
   @visibleForTesting
   static const String optOutKey = 'pmchat.webPush.optOut';
 
+  /// 点了"以后再说"之后，到这个时间点之前不再提醒（毫秒时间戳）。
+  @visibleForTesting
+  static const String promptSnoozedUntilKey =
+      'pmchat.webPush.promptSnoozedUntil';
+
+  /// "以后再说"之后隔多久再提醒一次。
+  static const Duration promptSnooze = Duration(days: 7);
+
+  /// 订阅状态每变一次就加一（开启、关闭、自动补订阅），提醒卡据此刷新自己。
+  static final ValueNotifier<int> changes = ValueNotifier<int>(0);
+
   final AuthService _authService;
   final WebPushPlatform _platform;
   bool _authListenerAttached = false;
+
+  /// 现在该给用户看哪一种开通知的提醒。不会弹权限框，也不会订阅。
+  Future<WebPushPrompt> promptToShow({DateTime? now}) async {
+    final appleBrowserTab = !_platform.isSupported &&
+        _platform.isAppleMobile &&
+        !_platform.isStandalone;
+    if (!_platform.isSupported && !appleBrowserTab) return WebPushPrompt.none;
+    if (await _isPromptSnoozed(now ?? DateTime.now())) {
+      return WebPushPrompt.none;
+    }
+    if (appleBrowserTab) return WebPushPrompt.addToHomeScreen;
+    switch (_platform.permission) {
+      case 'denied':
+        return WebPushPrompt.blocked;
+      case 'default':
+        final keyInfo = await _fetchPublicKey();
+        return keyInfo.configured ? WebPushPrompt.enable : WebPushPrompt.none;
+      default:
+        // 权限已经给了：订阅由 syncForSession 负责；没订阅说明是用户自己关的。
+        return WebPushPrompt.none;
+    }
+  }
+
+  /// 用户点了"以后再说 / 知道了"：过 [promptSnooze] 再提醒。
+  Future<void> snoozePrompt({DateTime? now}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt(
+      promptSnoozedUntilKey,
+      (now ?? DateTime.now()).add(promptSnooze).millisecondsSinceEpoch,
+    );
+  }
+
+  Future<bool> _isPromptSnoozed(DateTime now) async {
+    final prefs = await SharedPreferences.getInstance();
+    final until = prefs.getInt(promptSnoozedUntilKey);
+    return until != null && now.millisecondsSinceEpoch < until;
+  }
 
   Future<WebPushStatus> getStatus() async {
     final keyInfo = await _fetchPublicKey();
@@ -80,12 +143,14 @@ class WebPushService {
     }
     await _setOptedOut(false);
     final error = await _subscribeAndRegister(keyInfo.publicKey);
+    changes.value++;
     return _result(error == null, error ?? '后台推送已开启。', true);
   }
 
   Future<WebPushActionResult> disable() async {
     await _setOptedOut(true);
     final result = await _platform.unsubscribe();
+    changes.value++;
     final endpoint = result['endpoint']?.toString();
     if (endpoint != null && endpoint.isNotEmpty) {
       await _authService.authenticatedRequest(
@@ -116,6 +181,7 @@ class WebPushService {
       final keyInfo = await _fetchPublicKey();
       if (!keyInfo.configured || keyInfo.publicKey.isEmpty) return;
       final error = await _subscribeAndRegister(keyInfo.publicKey);
+      changes.value++;
       if (error != null) debugPrint('Web Push sync skipped: $error');
     } catch (error) {
       debugPrint('Web Push sync failed: $error');

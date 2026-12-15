@@ -27,6 +27,8 @@ extension _ChatListView1Parts on _ChatListPageState {
                     onPressed: _showMoreMenu,
                     icon: const Icon(Icons.more_horiz)),
               ])),
+          // 网页版还没开通知时的提醒卡；不需要提醒时不占位置。
+          const WebPushPromptCard(),
           Padding(
               padding: const EdgeInsets.symmetric(horizontal: PMSpacing.l),
               child: _buildDesktopSearchBox()),

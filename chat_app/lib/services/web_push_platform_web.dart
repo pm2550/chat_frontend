@@ -11,6 +11,9 @@ external bool _isSupported();
 @JS('pmchatWebPushIsStandalone')
 external bool _isStandalone();
 
+@JS('pmchatWebPushIsAppleMobile')
+external bool _isAppleMobile();
+
 @JS('pmchatWebPushPermission')
 external JSString _permission();
 
@@ -32,6 +35,9 @@ class WebBrowserPushPlatform implements WebPushPlatform {
 
   @override
   bool get isStandalone => _guardBool(() => _isStandalone());
+
+  @override
+  bool get isAppleMobile => _guardBool(() => _isAppleMobile());
 
   @override
   String get permission {

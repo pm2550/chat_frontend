@@ -1,22 +1,9 @@
-import 'dart:convert';
-
-import 'package:chat_app/constants/api_constants.dart';
 import 'package:chat_app/services/auth_service.dart';
-import 'package:chat_app/services/web_push_platform.dart';
 import 'package:chat_app/services/web_push_service.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const _user = {
-  'id': 1,
-  'username': 'alice',
-  'email': 'alice@example.com',
-  'displayName': 'Alice',
-  'createdAt': '2026-06-05T00:00:00Z',
-  'roles': ['USER'],
-};
+import '../support/fake_web_push.dart';
 
 void main() {
   setUp(() {
@@ -25,18 +12,10 @@ void main() {
 
   test('getStatus reflects browser support and server VAPID configuration',
       () async {
-    final auth = AuthService.test(
-      httpClient: MockClient((request) async {
-        expect(request.url.toString(), ApiConstants.webPushVapidPublicKey);
-        return _json({
-          'code': 200,
-          'data': {'publicKey': 'public-key', 'configured': true},
-        });
-      }),
-    );
+    final backend = FakeWebPushBackend();
     final service = WebPushService(
-      authService: auth,
-      platformBackend: _FakeWebPushPlatform(
+      authService: AuthService.test(httpClient: backend.client),
+      platformBackend: FakeWebPushPlatform(
         supported: true,
         standalone: true,
         permissionValue: 'default',
@@ -54,8 +33,8 @@ void main() {
 
   test('enable subscribes with VAPID key and posts endpoint keys to backend',
       () async {
-    final backend = _FakeBackend();
-    final platform = _FakeWebPushPlatform(
+    final backend = FakeWebPushBackend();
+    final platform = FakeWebPushPlatform(
       supported: true,
       standalone: true,
       permissionValue: 'default',
@@ -80,10 +59,9 @@ void main() {
       'notification permission without a subscription is not shown as enabled, '
       'and enabling from that state subscribes', () async {
     // 先点过"桌面消息通知"的浏览器：权限已给，但从没订阅过。
-    final backend = _FakeBackend();
-    final platform = _FakeWebPushPlatform(
+    final backend = FakeWebPushBackend();
+    final platform = FakeWebPushPlatform(
       supported: true,
-      standalone: false,
       permissionValue: 'granted',
     );
     final service = WebPushService(
@@ -106,8 +84,8 @@ void main() {
   });
 
   test('a failed subscription is reported and stays off', () async {
-    final backend = _FakeBackend();
-    final platform = _FakeWebPushPlatform(
+    final backend = FakeWebPushBackend();
+    final platform = FakeWebPushPlatform(
       supported: true,
       standalone: true,
       permissionValue: 'granted',
@@ -126,8 +104,8 @@ void main() {
   });
 
   test('disable removes the subscription and tells the backend', () async {
-    final backend = _FakeBackend();
-    final platform = _FakeWebPushPlatform(
+    final backend = FakeWebPushBackend();
+    final platform = FakeWebPushPlatform(
       supported: true,
       standalone: true,
       permissionValue: 'granted',
@@ -149,14 +127,13 @@ void main() {
   group('syncForSession', () {
     test('subscribes a signed-in browser that already granted permission',
         () async {
-      final backend = _FakeBackend();
-      final platform = _FakeWebPushPlatform(
+      final backend = FakeWebPushBackend();
+      final platform = FakeWebPushPlatform(
         supported: true,
-        standalone: false,
         permissionValue: 'granted',
       );
       final service = WebPushService(
-        authService: await _signedIn(backend),
+        authService: await signedInWebPushAuth(backend),
         platformBackend: platform,
       );
 
@@ -167,15 +144,14 @@ void main() {
     });
 
     test('re-registers an existing subscription with the backend', () async {
-      final backend = _FakeBackend();
-      final platform = _FakeWebPushPlatform(
+      final backend = FakeWebPushBackend();
+      final platform = FakeWebPushPlatform(
         supported: true,
-        standalone: false,
         permissionValue: 'granted',
         subscribed: true,
       );
       final service = WebPushService(
-        authService: await _signedIn(backend),
+        authService: await signedInWebPushAuth(backend),
         platformBackend: platform,
       );
 
@@ -185,14 +161,13 @@ void main() {
     });
 
     test('never prompts: does nothing until permission was granted', () async {
-      final backend = _FakeBackend();
-      final platform = _FakeWebPushPlatform(
+      final backend = FakeWebPushBackend();
+      final platform = FakeWebPushPlatform(
         supported: true,
-        standalone: false,
         permissionValue: 'default',
       );
       final service = WebPushService(
-        authService: await _signedIn(backend),
+        authService: await signedInWebPushAuth(backend),
         platformBackend: platform,
       );
 
@@ -203,10 +178,9 @@ void main() {
     });
 
     test('does nothing when signed out or on an unsupported browser', () async {
-      final backend = _FakeBackend();
-      final signedOut = _FakeWebPushPlatform(
+      final backend = FakeWebPushBackend();
+      final signedOut = FakeWebPushPlatform(
         supported: true,
-        standalone: false,
         permissionValue: 'granted',
       );
       await WebPushService(
@@ -214,13 +188,12 @@ void main() {
         platformBackend: signedOut,
       ).syncForSession();
 
-      final unsupported = _FakeWebPushPlatform(
+      final unsupported = FakeWebPushPlatform(
         supported: false,
-        standalone: false,
         permissionValue: 'granted',
       );
       await WebPushService(
-        authService: await _signedIn(backend),
+        authService: await signedInWebPushAuth(backend),
         platformBackend: unsupported,
       ).syncForSession();
 
@@ -230,15 +203,14 @@ void main() {
     });
 
     test('respects a user who switched background push off', () async {
-      final backend = _FakeBackend();
-      final platform = _FakeWebPushPlatform(
+      final backend = FakeWebPushBackend();
+      final platform = FakeWebPushPlatform(
         supported: true,
-        standalone: false,
         permissionValue: 'granted',
         subscribed: true,
       );
       final service = WebPushService(
-        authService: await _signedIn(backend),
+        authService: await signedInWebPushAuth(backend),
         platformBackend: platform,
       );
 
@@ -258,13 +230,12 @@ void main() {
     });
 
     test('drops the browser subscription when the session ends', () async {
-      final backend = _FakeBackend();
-      final platform = _FakeWebPushPlatform(
+      final backend = FakeWebPushBackend();
+      final platform = FakeWebPushPlatform(
         supported: true,
-        standalone: false,
         permissionValue: 'granted',
       );
-      final auth = await _signedIn(backend);
+      final auth = await signedInWebPushAuth(backend);
       final service = WebPushService(
         authService: auth,
         platformBackend: platform,
@@ -281,116 +252,91 @@ void main() {
       expect(prefs.getBool(WebPushService.optOutKey), isNull);
     });
   });
-}
 
-Future<AuthService> _signedIn(_FakeBackend backend) async {
-  SharedPreferences.setMockInitialValues({
-    'access_token': 'access',
-    'refresh_token': 'refresh',
-    'user_data': jsonEncode(_user),
-  });
-  final service = AuthService.test(httpClient: backend.client);
-  await service.initialize(validateInBackground: false);
-  expect(service.isAuthenticated, isTrue);
-  return service;
-}
-
-http.Response _json(Map<String, dynamic> body, {int statusCode = 200}) =>
-    http.Response(
-      jsonEncode(body),
-      statusCode,
-      headers: {'content-type': 'application/json; charset=utf-8'},
-    );
-
-class _FakeBackend {
-  final List<String> requests = [];
-  final List<Map<String, dynamic>> subscribed = [];
-  final List<String> unsubscribed = [];
-
-  late final MockClient client = MockClient((request) async {
-    final url = request.url.toString();
-    requests.add(url);
-    if (url == ApiConstants.webPushVapidPublicKey) {
-      return _json({
-        'code': 200,
-        'data': {'publicKey': 'public-key', 'configured': true},
-      });
-    }
-    if (url == ApiConstants.webPushSubscribe) {
-      subscribed.add(jsonDecode(request.body) as Map<String, dynamic>);
-      return _json({'code': 200, 'data': null});
-    }
-    if (url == ApiConstants.webPushUnsubscribe) {
-      unsubscribed.add(
-        (jsonDecode(request.body) as Map<String, dynamic>)['endpoint']
-            as String,
+  group('promptToShow', () {
+    WebPushService serviceFor(
+      FakeWebPushPlatform platform, {
+      FakeWebPushBackend? backend,
+    }) {
+      return WebPushService(
+        authService:
+            AuthService.test(httpClient: (backend ?? FakeWebPushBackend()).client),
+        platformBackend: platform,
       );
-      return _json({'code': 200, 'data': null});
     }
-    return http.Response('not found', 404);
+
+    test('offers to enable when the browser was never asked', () async {
+      final service = serviceFor(FakeWebPushPlatform(supported: true));
+
+      expect(await service.promptToShow(), WebPushPrompt.enable);
+    });
+
+    test('stays quiet when the server cannot send web push', () async {
+      final service = serviceFor(
+        FakeWebPushPlatform(supported: true),
+        backend: FakeWebPushBackend(configured: false),
+      );
+
+      expect(await service.promptToShow(), WebPushPrompt.none);
+    });
+
+    test('explains how to unblock after the permission was denied', () async {
+      final service = serviceFor(
+        FakeWebPushPlatform(supported: true, permissionValue: 'denied'),
+      );
+
+      expect(await service.promptToShow(), WebPushPrompt.blocked);
+    });
+
+    test('stays quiet once permission is granted, subscribed or switched off',
+        () async {
+      final subscribed = serviceFor(FakeWebPushPlatform(
+        supported: true,
+        permissionValue: 'granted',
+        subscribed: true,
+      ));
+      final switchedOff = serviceFor(FakeWebPushPlatform(
+        supported: true,
+        permissionValue: 'granted',
+      ));
+
+      expect(await subscribed.promptToShow(), WebPushPrompt.none);
+      expect(await switchedOff.promptToShow(), WebPushPrompt.none);
+    });
+
+    test('iPhone in a browser tab is told to add to the Home Screen', () async {
+      final safariTab = serviceFor(FakeWebPushPlatform(
+        supported: false,
+        appleMobile: true,
+      ));
+      // 已经添加到主屏幕但系统太旧：没有可以让用户做的事，不打扰。
+      final oldStandalone = serviceFor(FakeWebPushPlatform(
+        supported: false,
+        appleMobile: true,
+        standalone: true,
+      ));
+      final otherUnsupported =
+          serviceFor(FakeWebPushPlatform(supported: false));
+
+      expect(await safariTab.promptToShow(), WebPushPrompt.addToHomeScreen);
+      expect(await oldStandalone.promptToShow(), WebPushPrompt.none);
+      expect(await otherUnsupported.promptToShow(), WebPushPrompt.none);
+    });
+
+    test('"later" hides the prompt for a week, then it comes back', () async {
+      final service = serviceFor(FakeWebPushPlatform(supported: true));
+      final now = DateTime(2026, 12, 15, 12);
+
+      await service.snoozePrompt(now: now);
+
+      expect(
+        await service.promptToShow(now: now.add(const Duration(days: 6))),
+        WebPushPrompt.none,
+      );
+      expect(
+        await service.promptToShow(now: now.add(const Duration(days: 8))),
+        WebPushPrompt.enable,
+      );
+    });
   });
-}
-
-class _FakeWebPushPlatform implements WebPushPlatform {
-  _FakeWebPushPlatform({
-    required this.supported,
-    required this.standalone,
-    required String permissionValue,
-    bool subscribed = false,
-    this.subscribeFailure,
-  })  : _permission = permissionValue,
-        hasSubscription = subscribed;
-
-  final bool supported;
-  final bool standalone;
-  final String? subscribeFailure;
-  String _permission;
-  bool hasSubscription;
-  String? seenVapidKey;
-  int subscribeCalls = 0;
-  int unsubscribeCalls = 0;
-
-  Map<String, dynamic> get _payload => {
-        'ok': true,
-        'endpoint': 'https://push.example/sub',
-        'keys': {
-          'p256dh': 'p256dh-key',
-          'auth': 'auth-secret',
-        },
-        'userAgent': 'unit-test',
-      };
-
-  @override
-  bool get isSupported => supported;
-
-  @override
-  bool get isStandalone => standalone;
-
-  @override
-  String get permission => _permission;
-
-  @override
-  Future<Map<String, dynamic>> currentSubscription() async =>
-      hasSubscription ? _payload : {'ok': true, 'endpoint': null};
-
-  @override
-  Future<Map<String, dynamic>> subscribe(String vapidPublicKey) async {
-    subscribeCalls++;
-    seenVapidKey = vapidPublicKey;
-    if (subscribeFailure != null) {
-      return {'ok': false, 'reason': subscribeFailure};
-    }
-    _permission = 'granted';
-    hasSubscription = true;
-    return _payload;
-  }
-
-  // 和真实浏览器一样：取消订阅不会收回通知权限。
-  @override
-  Future<Map<String, dynamic>> unsubscribe() async {
-    unsubscribeCalls++;
-    if (!hasSubscription) return {'ok': true, 'endpoint': null};
-    hasSubscription = false;
-    return _payload;
-  }
 }

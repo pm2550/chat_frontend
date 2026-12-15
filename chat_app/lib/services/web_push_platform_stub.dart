@@ -10,6 +10,9 @@ class StubWebPushPlatform implements WebPushPlatform {
   bool get isStandalone => false;
 
   @override
+  bool get isAppleMobile => false;
+
+  @override
   String get permission => 'unsupported';
 
   @override
